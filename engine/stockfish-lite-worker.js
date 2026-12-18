@@ -1,11 +1,11 @@
 /* Stockfish.js 19.0.2 Lite single-threaded build. GPL-3.0.
-   Both files are fetched from the matching official v19.0.2 release. */
-const STOCKFISH_BASE = "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/";
+   The matching JS and WASM files are copied beside this worker during Pages deployment. */
+const ENGINE_BASE = new URL("./", self.location.href).href;
 self.Module = self.Module || {};
 self.Module.locateFile = function(path) {
   if (path.endsWith(".wasm")) {
-    return STOCKFISH_BASE + "stockfish-19-lite-single.wasm";
+    return new URL("stockfish-19-lite-single.wasm", ENGINE_BASE).href;
   }
-  return path;
+  return new URL(path, ENGINE_BASE).href;
 };
-importScripts(STOCKFISH_BASE + "stockfish-19-lite-single.js");
+importScripts(new URL("stockfish-19-lite-single.js", ENGINE_BASE).href);
