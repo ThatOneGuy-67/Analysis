@@ -71,6 +71,9 @@ jobs:
       - name: Test every engine in a real browser
         run: node .github/scripts/smoke-stockfish.cjs
 
+      - name: Test Boardroom UI and Chess.com import in Chromium
+        run: node .github/scripts/smoke-boardroom-page.cjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
