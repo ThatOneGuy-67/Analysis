@@ -26,7 +26,15 @@ window.runEngine = file => new Promise((resolve,reject)=>{
     else if(line==="readyok"&&stage==="ready"){stage="search";worker.postMessage("position startpos");worker.postMessage("go depth 4");}
     else if(line.startsWith("bestmove ")&&stage==="search"){clearTimeout(timeout);worker.terminate();resolve({file,bestmove:line,tail:state.lines.slice(-4)});}
   };
-  worker.postMessage("uci");
+  if(file.startsWith("lozza")){
+    stage="search";
+    worker.postMessage("uci");
+    worker.postMessage("ucinewgame");
+    worker.postMessage("position startpos");
+    worker.postMessage("go depth 2");
+  }else{
+    worker.postMessage("uci");
+  }
 });
 </script>`;
 
