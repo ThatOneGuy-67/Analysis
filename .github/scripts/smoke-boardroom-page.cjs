@@ -46,11 +46,22 @@ const server=http.createServer((req,res)=>{
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
   await page.waitForFunction(()=>document.querySelectorAll("#board .square").length===64,{timeout:20000});
+  if(!await page.locator("#engineToggle").evaluate(el=>!!el.closest(".analysis-card")))throw new Error("Start engine is not in Engine analysis.");
+  if(await page.locator("#settingsMenu #engineToggle").count()!==0)throw new Error("Start engine still appears inside Settings.");
+  console.log("PASS Start engine is back in the Engine analysis card.");
   const settingsPlacement=await page.locator("#settingsMenuBtn").evaluate(el=>el.parentElement.classList.contains("top-actions"));
   if(!settingsPlacement)throw new Error("Settings button is not in the top-right actions area.");
   console.log("PASS Settings menu is positioned in the top-right toolbar.");
   await page.locator("#settingsMenuBtn").click();
   await page.waitForFunction(()=>document.querySelector("#settingsMenu").classList.contains("open"));
+  const launcherPopupPromise=page.waitForEvent("popup");
+  await page.locator("#launchAboutBlank").click();
+  const launcherPopup=await launcherPopupPromise;
+  await launcherPopup.locator("iframe").waitFor({timeout:10000});
+  const launcherSrc=await launcherPopup.locator("iframe").getAttribute("src");
+  if(launcherSrc!=="https://example.com/")throw new Error("About:blank launcher iframe URL mismatch: "+launcherSrc);
+  await launcherPopup.close();
+  console.log("PASS about:blank launcher opens the configured URL in an iframe.");
 
   await page.locator("#chessComUsername").fill("testuser");
   await page.locator("#fetchChessGames").click();
@@ -66,8 +77,8 @@ const server=http.createServer((req,res)=>{
   await page.locator("#settingsMenuBtn").click();
 
   await page.locator("#depthInput").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
-  await page.locator("#engineToggle").click();
   await page.locator("#settingsCloseBtn").click();
+  await page.locator("#engineToggle").click();
   await page.waitForFunction(()=>document.querySelector("#bestMove").textContent!=="—"&&document.querySelector("#bestMove").textContent!=="…",null,{timeout:40000});
   await page.waitForFunction(()=>document.querySelectorAll(".square.best-outline").length===2&&document.querySelectorAll(".square.best-fill").length===2&&document.querySelector(".best-arrow-layer"),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelectorAll(".pv-marker").length>0&&document.querySelectorAll("#pvList .pv-row").length<=3,null,{timeout:15000});
@@ -109,8 +120,27 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector("#engineName").textContent.includes("Stockfish 19 Lite + Lozza 12 NNUE 512"),null,{timeout:30000});
   await page.waitForFunction(()=>document.querySelector("#pvList").dataset.engineSources==="primary,partner"&&document.querySelectorAll("#pvList .pv-row").length>0,null,{timeout:60000});
   console.log("PASS Stockfish and Lozza both contributed to the merged candidate list.");
-  await page.locator("#settingsMenuBtn").click();
   await page.locator("#engineToggle").click();
+  await page.evaluate(()=>{
+    const key="boardroom-game-autosave-v1",saved=JSON.parse(localStorage.getItem(key)||"null");
+    if(!saved)throw new Error("Missing game autosave for playback test.");
+    const demoTypes=["brilliant","great","best","excellent","good","inaccuracy","mistake","blunder","missed"];
+    saved.moves.forEach((move,index)=>{if(demoTypes[index])move.review={type:demoTypes[index],lossCp:index*12};});
+    saved.cursor=0;localStorage.setItem(key,JSON.stringify(saved));
+  });
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector("#moveCountLabel").textContent.includes("5 plies"),null,{timeout:10000});
+  const visibleReviewIcons=await page.locator("#moveScroll .move-quality").count();
+  if(visibleReviewIcons!==5)throw new Error("Expected five move quality icons, found "+visibleReviewIcons);
+  if((await page.locator("#moveScroll .move-quality.brilliant").textContent())!=="!!")throw new Error("Brilliant icon is not displayed as !!.");
+  await page.locator("#playbackToggleBtn").click();
+  await page.waitForFunction(()=>document.querySelector("#playbackPosition").textContent.startsWith("1 /"),null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#board [data-square=e4] .review-board-badge.review-quality-brilliant"),null,{timeout:5000});
+  if((await page.locator('#board [data-square="e4"] .review-board-badge').textContent())!=="!!")throw new Error("The brilliant board marker is not rendered on the reviewed move.");
+  await page.locator("#playbackToggleBtn").click();
+  await page.locator("#playbackForwardBtn").click();
+  await page.waitForFunction(()=>document.querySelector("#playbackPosition").textContent.startsWith("2 /")&&document.querySelector("#board [data-square=e5] .review-board-badge.review-quality-great"),null,{timeout:5000});
+  console.log("PASS move-quality icons, teal brilliant !! board badge, and playback controls.");
   if(pageErrors.length)throw new Error("Browser page errors: "+pageErrors.join(" | "));
   console.log("Boardroom browser interaction smoke test passed.");
  }finally{
