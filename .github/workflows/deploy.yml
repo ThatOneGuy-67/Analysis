@@ -34,20 +34,38 @@ jobs:
             "$STOCKFISH_BASE/stockfish-19-lite-single.wasm" \
             --output engine/stockfish-19-lite-single.wasm
 
-      - name: Verify downloaded engine assets
+      - name: Download additional browser engines
+        run: |
+          set -euo pipefail
+          STOCKFISH_BASE="https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2"
+          LOZZA_BASE="https://github.com/op12no2/lozza/releases/download/v12.0"
+          curl --fail --location --retry 3 --retry-delay 2 "$STOCKFISH_BASE/stockfish-19-single.js" --output engine/stockfish-19-single.js
+          curl --fail --location --retry 3 --retry-delay 2 "$STOCKFISH_BASE/stockfish-19-single.wasm" --output engine/stockfish-19-single.wasm
+          curl --fail --location --retry 3 --retry-delay 2 "$STOCKFISH_BASE/stockfish-19-asm.js" --output engine/stockfish-19-asm.js
+          curl --fail --location --retry 3 --retry-delay 2 "$LOZZA_BASE/lozza12_1024.js" --output engine/lozza12_1024.js
+          curl --fail --location --retry 3 --retry-delay 2 "$LOZZA_BASE/lozza12_512.js" --output engine/lozza12_512.js
+          curl --fail --location --retry 3 --retry-delay 2 "$LOZZA_BASE/lozza12_256.js" --output engine/lozza12_256.js
+
+      - name: Verify all browser engine assets
         run: |
           set -euo pipefail
           test -s engine/stockfish-19-lite-single.js
           test -s engine/stockfish-19-lite-single.wasm
+          test -s engine/stockfish-19-single.js
+          test -s engine/stockfish-19-single.wasm
+          test -s engine/stockfish-19-asm.js
+          for f in engine/lozza12_1024.js engine/lozza12_512.js engine/lozza12_256.js; do test -s "$f"; done
           test "$(od -An -tx1 -N4 engine/stockfish-19-lite-single.wasm | tr -d ' \n')" = "0061736d"
-          echo "Stockfish Lite JS and WebAssembly files are present and valid."
+          test "$(od -An -tx1 -N4 engine/stockfish-19-single.wasm | tr -d ' \n')" = "0061736d"
+          test "$(stat -c %s engine/stockfish-19-single.wasm)" -gt 90000000
+          echo "All engine files downloaded and both Stockfish WASM files validated."
 
       - name: Install Chromium smoke-test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/boardroom-smoke" --no-save playwright
           "$RUNNER_TEMP/boardroom-smoke/node_modules/.bin/playwright" install chromium
 
-      - name: Test Stockfish in a real browser
+      - name: Test every engine in a real browser
         run: node .github/scripts/smoke-stockfish.cjs
 
       - name: Configure Pages
