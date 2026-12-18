@@ -180,7 +180,7 @@ function activateEngine(source="primary"){
 }
 function parseEngineLine(line,source="primary"){
  const isPrimary=source==="primary",target=isPrimary?worker:partnerWorker,engineId=isPrimary?engine:partnerEngine,infoMap=isPrimary?latestInfo:partnerInfo;
- if(line==="uciok"){const cfg=engineConfigs[engineId];if(cfg?.hash)target.postMessage("setoption name Hash value "+cfg.hash);target.postMessage("setoption name MultiPV value 3");applyHumanizeToWorker(target,engineId);if(engineId.startsWith("lozza"))activateEngine(source);else target.postMessage("isready");return;}
+ if(line==="uciok"){const cfg=engineConfigs[engineId];if(engineId.startsWith("lozza")){if(isPrimary?!engineReady:!partnerReady)activateEngine(source);return;}if(cfg?.hash)target.postMessage("setoption name Hash value "+cfg.hash);target.postMessage("setoption name MultiPV value 3");applyHumanizeToWorker(target,engineId);target.postMessage("isready");return;}
  if(line==="readyok"){activateEngine(source);return;}
  if(line.startsWith("info ")){
   const depth=Number((line.match(/\bdepth\s+(\d+)/)||[])[1]||0),multi=Number((line.match(/\bmultipv\s+(\d+)/)||[])[1]||1),nodes=Number((line.match(/\bnodes\s+(\d+)/)||[])[1]||0),score=line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/),pv=line.match(/\bpv\s+(.+)$/);
@@ -201,7 +201,10 @@ function startEngine(){
  try{
   worker=new Worker(cfg.worker);worker.onmessage=event=>parseEngineLine(String(event.data),"primary");worker.onerror=()=>{setStatus("Engine error");$("topEngineStatus").textContent="Engine failed to load";toast("Primary engine failed to load. Check the engine file and refresh.");stopEngine(false);};
   if(useTeam){const partnerCfg=engineConfigs[partner];partnerWorker=new Worker(partnerCfg.worker);partnerWorker.onmessage=event=>parseEngineLine(String(event.data),"partner");partnerWorker.onerror=()=>{toast("The partner engine failed. Continuing with the main engine.");try{partnerWorker?.terminate();}catch(e){}partnerWorker=null;partnerReady=false;partnerBusy=false;engineBusy=primaryBusy;partnerInfo.clear();setStatus("Primary engine only");updateBestMoveDisplay();renderBoard();};}
-  worker.postMessage("uci");if(partnerWorker)partnerWorker.postMessage("uci");
+  if(choice.startsWith("lozza")){worker.postMessage("uci");worker.postMessage("ucinewgame");worker.postMessage("setoption name MultiPV value 3");}else{worker.postMessage("uci");}
+  if(partnerWorker){if(partner.startsWith("lozza")){partnerWorker.postMessage("uci");partnerWorker.postMessage("ucinewgame");partnerWorker.postMessage("setoption name MultiPV value 3");partnerReady=true;}else{partnerWorker.postMessage("uci");}}
+  if(choice.startsWith("lozza"))activateEngine("primary");
+  if(engineReady&&partnerWorker&&partnerReady)requestAnalysis();
   engineTimeout=setTimeout(()=>{if(!engineReady||partnerWorker&&!partnerReady){setStatus("Load timeout");$("topEngineStatus").textContent="Engine took too long to load";toast("An engine did not start in time. Check your connection and try again.");stopEngine(false);}},Math.max(cfg.timeout||45000,partnerWorker?(engineConfigs[partner].timeout||45000):0));
  }catch(e){toast("Your browser could not start a Web Worker.");stopEngine(false);}finally{$("engineToggle").disabled=false;}
 }
