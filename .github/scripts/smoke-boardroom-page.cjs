@@ -8,12 +8,10 @@ const pgn='[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.17"]\n[Round
 
 const server=http.createServer((req,res)=>{
   const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
-  const filePath=path.resolve(root,"."+pathname);
-  if(!filePath.startsWith(root+path.sep)&&filePath!==path.join(root,"index.html")){
+  const file=pathname==="/"?path.join(root,"index.html"):path.resolve(root,"."+pathname);
+  if(!file.startsWith(root+path.sep)){
     res.writeHead(403);res.end("forbidden");return;
   }
-  let file=filePath;
-  if(pathname==="/")file=path.join(root,"index.html");
   if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end("not found");return;}
   const ext=path.extname(file);
   const type=ext===".html"?"text/html; charset=utf-8":ext===".js"?"text/javascript; charset=utf-8":ext===".wasm"?"application/wasm":ext===".svg"?"image/svg+xml":"application/octet-stream";
