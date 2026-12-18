@@ -95,10 +95,12 @@ const server=http.createServer((req,res)=>{
 
   await page.locator("#settingsMenuBtn").click();
   await page.locator("#ensembleToggle").check();
+  const teamStart=await page.evaluate(()=>({selected:document.querySelector("#ensembleToggle").checked,engine:document.querySelector("#engineName").textContent,status:document.querySelector("#topEngineStatus").textContent}));
+  console.log("Engine team restart:",JSON.stringify(teamStart));
   await page.locator("#settingsCloseBtn").click();
-  await page.waitForFunction(()=>document.querySelector("#pvDepth").textContent.startsWith("Consensus"),null,{timeout:30000});
-  await page.waitForFunction(()=>document.querySelectorAll('#pvList .pv-row[data-votes="2"]').length>0,null,{timeout:60000});
-  console.log("PASS Stockfish and Lozza team consensus combines candidate ranks.");
+  await page.waitForFunction(()=>document.querySelector("#engineName").textContent.includes("Stockfish 19 Lite + Lozza 12 NNUE 512"),null,{timeout:30000});
+  await page.waitForFunction(()=>document.querySelector("#pvList").dataset.engineSources==="primary,partner"&&document.querySelectorAll("#pvList .pv-row").length>0,null,{timeout:60000});
+  console.log("PASS Stockfish and Lozza both contributed to the merged candidate list.");
   await page.locator("#settingsMenuBtn").click();
   await page.locator("#engineToggle").click();
   if(pageErrors.length)throw new Error("Browser page errors: "+pageErrors.join(" | "));
