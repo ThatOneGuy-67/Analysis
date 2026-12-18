@@ -34,6 +34,22 @@ jobs:
             "$STOCKFISH_BASE/stockfish-19-lite-single.wasm" \
             --output engine/stockfish-19-lite-single.wasm
 
+      - name: Verify downloaded engine assets
+        run: |
+          set -euo pipefail
+          test -s engine/stockfish-19-lite-single.js
+          test -s engine/stockfish-19-lite-single.wasm
+          test "$(od -An -tx1 -N4 engine/stockfish-19-lite-single.wasm | tr -d ' \n')" = "0061736d"
+          echo "Stockfish Lite JS and WebAssembly files are present and valid."
+
+      - name: Install Chromium smoke-test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/boardroom-smoke" --no-save playwright
+          "$RUNNER_TEMP/boardroom-smoke/node_modules/.bin/playwright" install chromium
+
+      - name: Test Stockfish in a real browser
+        run: node .github/scripts/smoke-stockfish.cjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
