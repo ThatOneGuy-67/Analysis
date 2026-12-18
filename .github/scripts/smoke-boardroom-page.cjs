@@ -1,0 +1,92 @@
+const http=require("node:http");
+const fs=require("node:fs");
+const path=require("node:path");
+const {chromium}=require(path.join(process.env.RUNNER_TEMP,"boardroom-smoke","node_modules","playwright"));
+const root=process.cwd();
+
+const pgn='[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.17"]\n[Round "-"]\n[White "testuser"]\n[Black "opponent"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0';
+
+const server=http.createServer((req,res)=>{
+  const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+  const filePath=path.resolve(root,"."+pathname);
+  if(!filePath.startsWith(root+path.sep)&&filePath!==path.join(root,"index.html")){
+    res.writeHead(403);res.end("forbidden");return;
+  }
+  let file=filePath;
+  if(pathname==="/")file=path.join(root,"index.html");
+  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end("not found");return;}
+  const ext=path.extname(file);
+  const type=ext===".html"?"text/html; charset=utf-8":ext===".js"?"text/javascript; charset=utf-8":ext===".wasm"?"application/wasm":ext===".svg"?"image/svg+xml":"application/octet-stream";
+  res.writeHead(200,{"content-type":type,"cache-control":"no-store"});
+  fs.createReadStream(file).pipe(res);
+});
+
+(async()=>{
+ let browser;
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ try{
+  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const pageErrors=[];
+  page.on("pageerror",e=>pageErrors.push(e.message));
+  await page.route("https://api.chess.com/**",async route=>{
+    const url=new URL(route.request().url());
+    const callback=url.searchParams.get("callback");
+    if(!callback){await route.fulfill({status:400,body:"missing callback"});return;}
+    const payload=url.pathname.endsWith("/archives")
+      ? {archives:["https://api.chess.com/pub/player/testuser/games/2026/12"]}
+      : {games:[{
+          url:"https://www.chess.com/game/live/123456789",
+          pgn,
+          rules:"chess",
+          time_class:"blitz",
+          end_time:1797552000,
+          white:{username:"testuser",rating:1200,result:"win"},
+          black:{username:"opponent",rating:1190,result:"checkmated"}
+        }]};
+    await route.fulfill({status:200,contentType:"application/javascript; charset=utf-8",body:callback+"("+JSON.stringify(payload)+");"});
+  });
+  await page.goto("http://127.0.0.1:"+server.address().port+"/");
+  await page.waitForFunction(()=>document.querySelectorAll("#board .square").length===64,{timeout:20000});
+
+  await page.locator("#chessComUsername").fill("testuser");
+  await page.locator("#fetchChessGames").click();
+  await page.waitForFunction(()=>document.querySelector("#chessComGameSelect").options.length===1,{timeout:15000});
+  await page.locator("#loadChessComGame").click();
+  await page.waitForFunction(()=>document.querySelector("#moveCountLabel").textContent.includes("4 plies"),{timeout:10000});
+  console.log("PASS Chess.com public-game JSONP import loaded a PGN into the board.");
+
+  await page.locator("#depthInput").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  await page.locator("#engineToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#bestMove").textContent!=="—"&&document.querySelector("#bestMove").textContent!=="…",null,{timeout:40000});
+  await page.waitForFunction(()=>document.querySelectorAll(".square.best-outline").length===2&&document.querySelectorAll(".square.best-fill").length===2&&document.querySelector(".best-arrow-layer"),null,{timeout:15000});
+  console.log("PASS best-move arrow, outline, and full-square fill rendered together.");
+
+  await page.locator("#fillToggle").uncheck();
+  if(await page.locator(".square.best-fill").count()!==0)throw new Error("Full-square fill did not turn off.");
+  await page.locator("#fillToggle").check();
+  await page.locator("#bestMoveToggle").uncheck();
+  if(await page.locator(".square.best-outline, .square.best-fill, .best-arrow-layer").count()!==0)throw new Error("Master best-move switch did not hide all hints.");
+  await page.locator("#bestMoveToggle").check();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("boardroom-display-settings")));
+  if(saved.master!==true||saved.fill!==true)throw new Error("Visual settings were not saved.");
+  console.log("PASS independent visual toggles and persisted settings.");
+
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  const before=await page.evaluate(()=>window.scrollY);
+  await page.evaluate(()=>{
+    document.querySelector('[data-square="f1"]').click();
+    document.querySelector('[data-square="b5"]').click();
+  });
+  const after=await page.evaluate(()=>window.scrollY);
+  if(Math.abs(after-before)>1)throw new Error("The page scrolled when a move was made ("+before+" -> "+after+").");
+  console.log("PASS playing a move does not scroll the whole page.");
+
+  await page.locator("#engineToggle").click();
+  if(pageErrors.length)throw new Error("Browser page errors: "+pageErrors.join(" | "));
+  console.log("Boardroom browser interaction smoke test passed.");
+ }finally{
+  if(browser)await browser.close();
+  server.close();
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});
