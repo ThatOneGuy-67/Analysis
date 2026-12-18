@@ -96,7 +96,6 @@ const server=http.createServer((req,res)=>{
   await page.locator("#settingsMenuBtn").click();
   await page.locator("#engineToggle").click();
   await page.locator("#ensembleToggle").check();
-  await page.locator("#engineToggle").click();
   await page.locator("#settingsCloseBtn").click();
   await page.waitForFunction(()=>document.querySelector("#pvDepth").textContent.startsWith("Consensus"),null,{timeout:30000});
   await page.waitForFunction(()=>document.querySelectorAll('#pvList .pv-row[data-votes="2"]').length>0,null,{timeout:60000});
