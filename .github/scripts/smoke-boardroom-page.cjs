@@ -3,6 +3,11 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {chromium}=require(path.join(process.env.RUNNER_TEMP,"boardroom-smoke","node_modules","playwright"));
 const root=process.cwd();
+const pageSource=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const qualityTypes=["brilliant","great","best","excellent","good","inaccuracy","mistake","blunder","missed"];
+for(const type of qualityTypes)if(!pageSource.includes("review-quality-"+type))throw new Error("Missing review icon styling: "+type);
+if(!pageSource.includes('brilliant:["!!","Brilliant"]'))throw new Error("The Chess.com-style brilliant !! icon is missing.");
+
 
 const pgn='[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.17"]\n[Round "-"]\n[White "testuser"]\n[Black "opponent"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0';
 
