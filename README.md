@@ -10,9 +10,10 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 - Stockfish 19 Lite (official JavaScript file runs directly as the browser Worker; its matching WASM is served beside it), optional Stockfish 19 Full, and Lozza 12 NNUE.
 - Live evaluation, search depth, node count, and up to three numbered candidate lines with matching board arrows and square highlights.
 - Optional two-engine team mode: Stockfish and Lozza analyze the same position and Boardroom merges their candidate rankings.
-- Move-review quality badges for brilliant (!!), great, best, excellent, good, inaccuracies, mistakes, blunders, and missed wins. These are local engine estimates, not official Chess.com labels.
+- Chess.com-inspired move-review icons for brilliant (!!), great, best, excellent, good, inaccuracies, mistakes, blunders, and missed wins. A reviewed move displays its quality icon on the destination square and in move history. These are local engine estimates, not official Chess.com labels.
+- Review playback with play/pause, previous/next move, a seek slider, and adjustable speed. The move-quality marker follows the selected move during playback.
 - A Humanize Elo control for Stockfish, with a number input and slider (1320–3190 Elo). It adjusts Stockfish move-selection strength; Lozza does not use the Elo limiter.
-- A top-right Settings menu containing engine controls, position tools, import/export, board colors, and configurable arrow/square display options.
+- A top-right Settings menu containing engine selection, position tools, import/export, board colors, configurable arrow/square display options, and an about:blank iframe launcher. The Start/Stop engine button stays visible in the Engine analysis card.
 - Board hints follow the viewing side: White-to-move hints show with White at the bottom, and Black-to-move hints show after flipping the board to Black’s side.
 - Automatic local game saving in the browser, including move history and review tags.
 - Import recent completed public Chess.com games by username (no login or password).
