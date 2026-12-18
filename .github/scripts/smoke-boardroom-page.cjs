@@ -46,6 +46,9 @@ const server=http.createServer((req,res)=>{
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
   await page.waitForFunction(()=>document.querySelectorAll("#board .square").length===64,{timeout:20000});
+  const settingsPlacement=await page.locator("#settingsMenuBtn").evaluate(el=>el.parentElement.classList.contains("top-actions"));
+  if(!settingsPlacement)throw new Error("Settings button is not in the top-right actions area.");
+  console.log("PASS Settings menu is positioned in the top-right toolbar.");
   await page.locator("#settingsMenuBtn").click();
   await page.waitForFunction(()=>document.querySelector("#settingsMenu").classList.contains("open"));
 
@@ -92,6 +95,11 @@ const server=http.createServer((req,res)=>{
   const after=await page.evaluate(()=>window.scrollY);
   if(Math.abs(after-before)>1)throw new Error("The page scrolled when a move was made ("+before+" -> "+after+").");
   console.log("PASS playing a move does not scroll the whole page.");
+  await page.waitForFunction(()=>document.querySelector("#bestMove").textContent!=="—"&&document.querySelector("#bestMove").textContent!=="…",null,{timeout:30000});
+  if(await page.locator(".pv-marker, .best-arrow-layer, .square.best-outline, .square.best-fill").count()!==0)throw new Error("Hints should be hidden when Black is to move but White is at the bottom.");
+  await page.locator("#flipBtn").click();
+  await page.waitForFunction(()=>document.querySelectorAll(".pv-marker").length>0&&document.querySelector(".best-arrow-layer"),null,{timeout:15000});
+  console.log("PASS hints switch to Black when the board is flipped to Black’s side.");
 
   await page.locator("#settingsMenuBtn").click();
   await page.locator("#ensembleToggle").check();
