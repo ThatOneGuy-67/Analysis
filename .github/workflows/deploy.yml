@@ -60,6 +60,9 @@ jobs:
           test "$(stat -c %s engine/stockfish-19-single.wasm)" -gt 90000000
           echo "All engine files downloaded and both Stockfish WASM files validated."
 
+      - name: Syntax-check the Boardroom page
+        run: node .github/scripts/check-inline.cjs
+
       - name: Install Chromium smoke-test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/boardroom-smoke" --no-save playwright
