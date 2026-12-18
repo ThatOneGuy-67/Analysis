@@ -8,12 +8,15 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 - Board flip, undo, redo, reset, and four board color palettes.
 - Light/dark application theme.
 - Stockfish 19 Lite (official JavaScript file runs directly as the browser Worker; its matching WASM is served beside it), optional Stockfish 19 Full, and Lozza 12 NNUE.
-- Live evaluation, search depth, node count, best move arrow/highlights with configurable colors, and three principal variations.
-- Engine-based move-quality tags and estimated engine Elo references.
-- Best-move hints with separate arrow, square-outline, and full-square-fill controls, colors, line style, width, and opacity settings.
+- Live evaluation, search depth, node count, and up to three numbered candidate lines with matching board arrows and square highlights.
+- Optional two-engine team mode: Stockfish and Lozza analyze the same position and Boardroom merges their candidate rankings.
+- Move-review quality badges for brilliant (!!), great, best, excellent, good, inaccuracies, mistakes, blunders, and missed wins. These are local engine estimates, not official Chess.com labels.
+- A Humanize Elo control for Stockfish, with a number input and slider (1320–3190 Elo). It adjusts Stockfish move-selection strength; Lozza does not use the Elo limiter.
+- A top-left Settings menu containing engine controls, position tools, import/export, board colors, and configurable arrow/square display options.
+- Automatic local game saving in the browser, including move history and review tags.
 - Import recent completed public Chess.com games by username (no login or password).
 - Load FEN, PGN, or a completed public Chess.com game; export FEN or PGN and share a position through its URL.
-- Engines run in browser workers; no application backend is required.
+- Engines run in browser workers; no application backend is required. Autosaves stay in that browser on that device.
 
 ## Publish with GitHub Pages
 
