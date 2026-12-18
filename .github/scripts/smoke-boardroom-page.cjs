@@ -94,7 +94,6 @@ const server=http.createServer((req,res)=>{
   console.log("PASS playing a move does not scroll the whole page.");
 
   await page.locator("#settingsMenuBtn").click();
-  await page.locator("#engineToggle").click();
   await page.locator("#ensembleToggle").check();
   await page.locator("#settingsCloseBtn").click();
   await page.waitForFunction(()=>document.querySelector("#pvDepth").textContent.startsWith("Consensus"),null,{timeout:30000});
