@@ -22,14 +22,28 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Download Stockfish Lite browser files
+        run: |
+          set -euo pipefail
+          STOCKFISH_BASE="https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$STOCKFISH_BASE/stockfish-19-lite-single.js" \
+            --output engine/stockfish-19-lite-single.js
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$STOCKFISH_BASE/stockfish-19-lite-single.wasm" \
+            --output engine/stockfish-19-lite-single.wasm
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
