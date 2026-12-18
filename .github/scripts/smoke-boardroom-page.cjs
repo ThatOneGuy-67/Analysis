@@ -46,20 +46,32 @@ const server=http.createServer((req,res)=>{
   });
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
   await page.waitForFunction(()=>document.querySelectorAll("#board .square").length===64,{timeout:20000});
+  await page.locator("#settingsMenuBtn").click();
+  await page.waitForFunction(()=>document.querySelector("#settingsMenu").classList.contains("open"));
 
   await page.locator("#chessComUsername").fill("testuser");
   await page.locator("#fetchChessGames").click();
   await page.waitForFunction(()=>document.querySelector("#chessComGameSelect").options.length===1,{timeout:15000});
   await page.locator("#loadChessComGame").click();
   await page.waitForFunction(()=>document.querySelector("#moveCountLabel").textContent.includes("4 plies"),{timeout:10000});
-  console.log("PASS Chess.com public-game JSONP import loaded a PGN into the board.");
+  const autosaved=await page.evaluate(()=>JSON.parse(localStorage.getItem("boardroom-game-autosave-v1")||"null"));
+  if(!autosaved||autosaved.moves.length!==4)throw new Error("The imported game was not automatically saved.");
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelectorAll("#board .square").length===64,{timeout:20000});
+  await page.waitForFunction(()=>document.querySelector("#moveCountLabel").textContent.includes("4 plies"),{timeout:10000});
+  console.log("PASS Chess.com import and local game autosave/restore.");
+  await page.locator("#settingsMenuBtn").click();
 
   await page.locator("#depthInput").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
   await page.locator("#engineToggle").click();
+  await page.locator("#settingsCloseBtn").click();
   await page.waitForFunction(()=>document.querySelector("#bestMove").textContent!=="—"&&document.querySelector("#bestMove").textContent!=="…",null,{timeout:40000});
   await page.waitForFunction(()=>document.querySelectorAll(".square.best-outline").length===2&&document.querySelectorAll(".square.best-fill").length===2&&document.querySelector(".best-arrow-layer"),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelectorAll(".pv-marker").length>0&&document.querySelectorAll("#pvList .pv-row").length<=3,null,{timeout:15000});
+  console.log("PASS numbered top-three lines and matching board highlights rendered.");
   console.log("PASS best-move arrow, outline, and full-square fill rendered together.");
 
+  await page.locator("#settingsMenuBtn").click();
   await page.locator("#fillToggle").uncheck();
   if(await page.locator(".square.best-fill").count()!==0)throw new Error("Full-square fill did not turn off.");
   await page.locator("#fillToggle").check();
@@ -70,6 +82,7 @@ const server=http.createServer((req,res)=>{
   if(saved.master!==true||saved.fill!==true)throw new Error("Visual settings were not saved.");
   console.log("PASS independent visual toggles and persisted settings.");
 
+  await page.locator("#settingsCloseBtn").click();
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
   const before=await page.evaluate(()=>window.scrollY);
   await page.evaluate(()=>{
@@ -80,6 +93,15 @@ const server=http.createServer((req,res)=>{
   if(Math.abs(after-before)>1)throw new Error("The page scrolled when a move was made ("+before+" -> "+after+").");
   console.log("PASS playing a move does not scroll the whole page.");
 
+  await page.locator("#settingsMenuBtn").click();
+  await page.locator("#engineToggle").click();
+  await page.locator("#ensembleToggle").check();
+  await page.locator("#engineToggle").click();
+  await page.locator("#settingsCloseBtn").click();
+  await page.waitForFunction(()=>document.querySelector("#pvDepth").textContent.startsWith("Consensus"),null,{timeout:30000});
+  await page.waitForFunction(()=>document.querySelectorAll("#pvList .pv-row[data-votes=\\"2\\"]").length>0,null,{timeout:60000});
+  console.log("PASS Stockfish and Lozza team consensus combines candidate ranks.");
+  await page.locator("#settingsMenuBtn").click();
   await page.locator("#engineToggle").click();
   if(pageErrors.length)throw new Error("Browser page errors: "+pageErrors.join(" | "));
   console.log("Boardroom browser interaction smoke test passed.");
