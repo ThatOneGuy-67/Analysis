@@ -22,7 +22,7 @@ window.runEngine = file => new Promise((resolve,reject)=>{
   worker.onerror=e=>{clearTimeout(timeout);worker.terminate();reject(new Error(file+" worker error: "+e.message));};
   worker.onmessage=e=>{
     const line=String(e.data);state.lines.push(line);
-    if(line==="uciok"&&stage==="uci"){stage="ready";worker.postMessage("isready");}
+    if(line==="uciok"&&stage==="uci"){if(file.startsWith("lozza")){stage="search";worker.postMessage("position startpos");worker.postMessage("go depth 4");}else{stage="ready";worker.postMessage("isready");}}
     else if(line==="readyok"&&stage==="ready"){stage="search";worker.postMessage("position startpos");worker.postMessage("go depth 4");}
     else if(line.startsWith("bestmove ")&&stage==="search"){clearTimeout(timeout);worker.terminate();resolve({file,bestmove:line,tail:state.lines.slice(-4)});}
   };
