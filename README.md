@@ -7,7 +7,7 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 - Legal chess moves, castling, en passant, and promotions.
 - Board flip, undo, redo, reset, and four board color palettes.
 - Light/dark application theme.
-- Stockfish 19 Lite (served locally by the GitHub Pages deployment), optional Stockfish 19 Full, and Lozza 12 NNUE.
+- Stockfish 19 Lite (official JavaScript file runs directly as the browser Worker; its matching WASM is served beside it), optional Stockfish 19 Full, and Lozza 12 NNUE.
 - Live evaluation, search depth, node count, best move, and three principal variations.
 - Load FEN or PGN, export FEN or PGN, and share a position through its URL.
 - Engines run in browser workers; no application backend is required.
@@ -21,11 +21,11 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 
 ## Local preview
 
-For local use, put the two Stockfish Lite release files beside `stockfish-lite-worker.js` in the `engine/` directory. Then serve the folder with a local web server, for example `python -m http.server 4173`, and visit `http://localhost:4173`.
+For local use, the two Stockfish Lite release files (`stockfish-19-lite-single.js` and `stockfish-19-lite-single.wasm`) must be in the `engine/` directory together. The site runs the JavaScript file directly as a Web Worker; do not wrap it with `importScripts()`, because the engine derives the matching WASM URL from its own worker URL. Then serve the folder with a local web server, for example `python -m http.server 4173`, and visit `http://localhost:4173`.
 
 ## Engines
 
-- Stockfish 19 Lite single-threaded is the default. GitHub Actions fetches the matching official JavaScript and WASM files at deployment time, so the browser loads them from the same origin as the site.
+- Stockfish 19 Lite single-threaded is the default. The official `stockfish-19-lite-single.js` file is launched directly as a Worker, and its companion `stockfish-19-lite-single.wasm` is fetched from the same directory. This is the browser usage documented by the upstream Stockfish.js project.
 - Stockfish 19 Full single-threaded is optional and loads its approximately 94 MB WASM model from the official v19.0.2 release when selected.
 - Lozza 12 NNUE is loaded from its upstream release when selected.
 
