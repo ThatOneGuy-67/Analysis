@@ -8,7 +8,8 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 - Board flip, undo, redo, reset, and four board color palettes.
 - Light/dark application theme.
 - Stockfish 19 Lite (official JavaScript file runs directly as the browser Worker; its matching WASM is served beside it), optional Stockfish 19 Full, and Lozza 12 NNUE.
-- Live evaluation, search depth, node count, best move, and three principal variations.
+- Live evaluation, search depth, node count, best move arrow/highlights with configurable colors, and three principal variations.
+- Engine-based move-quality tags, estimated engine Elo references, and optional auto-play for one selected color.
 - Load FEN or PGN, export FEN or PGN, and share a position through its URL.
 - Engines run in browser workers; no application backend is required.
 
@@ -26,8 +27,8 @@ For local use, the two Stockfish Lite release files (`stockfish-19-lite-single.j
 ## Engines
 
 - Stockfish 19 Lite single-threaded is the default. The official `stockfish-19-lite-single.js` file is launched directly as a Worker, and its companion `stockfish-19-lite-single.wasm` is fetched from the same directory. This is the browser usage documented by the upstream Stockfish.js project.
-- Stockfish 19 Full single-threaded is optional and loads its approximately 94 MB WASM model from the official v19.0.2 release when selected.
-- Lozza 12 NNUE is loaded from its upstream release when selected.
+- Stockfish 19 Full single-threaded is optional and its approximately 94 MB WASM model is deployed alongside the JS file. The first use may be a large download.
+- Lozza 12.0 NNUE is served locally in three net widths. The upstream release estimates the JavaScript 1024 build at around 3,250 Elo; 512 and 256 are roughly 50 Elo weaker per width reduction.
 
 A working internet connection is required to start engines for the first time.
 
@@ -38,3 +39,8 @@ A working internet connection is required to start engines for the first time.
 - chess.js: BSD-2-Clause. Source: https://github.com/jhlywa/chess.js
 
 See THIRD_PARTY_NOTICES.md for links and details.
+
+
+## Rating notes
+
+Engine Elo numbers are benchmarks/author estimates, not live player ratings. Stockfish ratings vary by list, hardware, time control, and engine build; the Lite neural network does not have a directly comparable rating in these labels. Lozza v12.0's release notes estimate its 1024 JavaScript build at about 3,250 Elo, with each smaller net around 50 Elo weaker. The UI uses these as context only. Move labels are approximate local analysis heuristics, not official Chess.com classifications.
