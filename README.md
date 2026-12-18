@@ -9,8 +9,10 @@ A static browser chess analysis website inspired by Chessigma's analysis layout.
 - Light/dark application theme.
 - Stockfish 19 Lite (official JavaScript file runs directly as the browser Worker; its matching WASM is served beside it), optional Stockfish 19 Full, and Lozza 12 NNUE.
 - Live evaluation, search depth, node count, best move arrow/highlights with configurable colors, and three principal variations.
-- Engine-based move-quality tags, estimated engine Elo references, and optional auto-play for one selected color.
-- Load FEN or PGN, export FEN or PGN, and share a position through its URL.
+- Engine-based move-quality tags and estimated engine Elo references.
+- Best-move hints with separate arrow, square-outline, and full-square-fill controls, colors, line style, width, and opacity settings.
+- Import recent completed public Chess.com games by username (no login or password).
+- Load FEN, PGN, or a completed public Chess.com game; export FEN or PGN and share a position through its URL.
 - Engines run in browser workers; no application backend is required.
 
 ## Publish with GitHub Pages
@@ -44,3 +46,8 @@ See THIRD_PARTY_NOTICES.md for links and details.
 ## Rating notes
 
 Engine Elo numbers are benchmarks/author estimates, not live player ratings. Stockfish ratings vary by list, hardware, time control, and engine build; the Lite neural network does not have a directly comparable rating in these labels. Lozza v12.0's release notes estimate its 1024 JavaScript build at about 3,250 Elo, with each smaller net around 50 Elo weaker. The UI uses these as context only. Move labels are approximate local analysis heuristics, not official Chess.com classifications.
+
+
+## Chess.com imports
+
+Boardroom can load completed public standard-chess games from a Chess.com username using the read-only Published-Data API. It does not ask for a password, access private games, connect to an active Live Chess match, or send moves to Chess.com. For an active game or a game that has not appeared in the public archive yet, export the PGN after the game and load it through Position tools. Boardroom is an independent project and is not affiliated with Chess.com.
